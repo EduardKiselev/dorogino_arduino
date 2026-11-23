@@ -6,8 +6,11 @@
 // === НАСТРОЙКИ ===
 const char* ssid = "ELTEX-8478";
 const char* password = "eSm-kp7-VdF-PtA";
-const int timeDelay = 10000;  // Интервал между измерениями (мс)
+const unsigned long DATA_SEND_INTERVAL_MS = 10000;  // Интервал между измерениями (мс)
 #define SENSOR_ID 1
+
+const char* DEVICE_TYPE = "pressure_sensor";
+const char* DEVICE_ID = "pressure-01";
 
 // I2C пины
 #define SDA_PIN 21
@@ -31,7 +34,7 @@ const float TEMP_OFFSET = 289.610f;
 const char* servers[] = {"192.168.1.100", "192.168.1.101"};
 const int SERVER_COUNT = 2;
 const int serverPort = 5000;
-const char* endpoint = "/pressure";
+const char* endpoint = "/api/diff_data";
 
 // === HEARTBEAT ===
 const unsigned long HEARTBEAT_INTERVAL = 60000;
@@ -97,8 +100,8 @@ void sendHeartbeat() {
   }
 
   String json = "{"
-    "\"device_type\":\"pressure\","
-    "\"device_id\":" + String(SENSOR_ID) + ","
+    "\"device_type\":\"" + String(DEVICE_TYPE) + "\","
+    "\"device_id\":\"" + String(DEVICE_ID) + "\","
     "\"health\":{"
       "\"rssi\":" + String(WiFi.RSSI()) + ","
       "\"heap\":" + String(ESP.getFreeHeap()) + ","
@@ -143,6 +146,32 @@ bool sendToServer(const char* host, const String& json) {
     return (code == 200 || code == 201);
   }
   return false;
+}
+
+// === Отправка всех метрик одним payload ===
+// {"puid":"B7693B24|175362670","device_type":"pressure_sensor","device_id":"pressure-01",
+//  "interval":"10000","info":{"data_type":"pressure","data":{"pressure":0.51,"temperature":24.3}}}
+void sendMeasurement(float pressureBar, float temperatureC) {
+  String json = "{"
+    "\"puid\":\"" + sessionPUID + "|" + String(millis()) + "\","
+    "\"device_type\":\"" + String(DEVICE_TYPE) + "\","
+    "\"device_id\":\"" + String(DEVICE_ID) + "\","
+    "\"interval\":\"" + String(DATA_SEND_INTERVAL_MS) + "\","
+    "\"info\":{"
+      "\"data_type\":\"pressure\","
+      "\"data\":{"
+        "\"pressure\":" + String(pressureBar, 2) + ","
+        "\"temperature\":" + String(temperatureC, 1) +
+      "}"
+    "}"
+  "}";
+
+  Serial.println(json);
+
+  for (int i = 0; i < SERVER_COUNT; i++) {
+    sendToServer(servers[i], json);
+    delay(100);
+  }
 }
 
 // === Чтение датчика ===
@@ -243,27 +272,14 @@ void loop() {
     return;
   }
 
-  // 3. JSON для данных
-  String json = "{"
-    "\"puid\":\"" + sessionPUID + "-" + String(millis()) + "\","
-    "\"sensor_id\":" + String(SENSOR_ID) + ","
-    "\"pressure\":" + String(pressureBar, 2) + ","
-    "\"temperature\":" + String(temperatureC, 1) +
-  "}";
+  // 3. Отправка данных: давление и температура одним JSON
+  sendMeasurement(pressureBar, temperatureC);
 
-  Serial.println(json);
-
-  // 4. Отправка на серверы
-  for (int i = 0; i < SERVER_COUNT; i++) {
-    sendToServer(servers[i], json);
-    delay(100);
-  }
-
-  // 5. Heartbeat
+  // 4. Heartbeat
   if (millis() - lastHeartbeat >= HEARTBEAT_INTERVAL) {
     sendHeartbeat();
     lastHeartbeat = millis();
   }
 
-  delay(timeDelay);
+  delay(DATA_SEND_INTERVAL_MS);
 }
