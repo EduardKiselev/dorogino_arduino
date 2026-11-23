@@ -24,7 +24,7 @@ const int serverPort = 5000;
 
 // Endpoints
 const char* HEARTBEAT_ENDPOINT = "/api/heartbeat";
-const char* DATA_ENDPOINT = "/api/data";
+const char* DATA_ENDPOINT = "/api/diff_data";
 
 // Пин датчика
 const int ONE_WIRE_BUS = 4;
@@ -227,7 +227,7 @@ void loop() {
     sensors.requestTemperatures();
     currentTemperature = sensors.getTempCByIndex(0);
     
-   // Serial.printf("[READ] Temperature: %.1f°C\n", currentTemperature);
+  // Serial.printf("[READ] Temperature: %.1f°C\n", currentTemperature);
     
     lastMeasurement = millis();
   }

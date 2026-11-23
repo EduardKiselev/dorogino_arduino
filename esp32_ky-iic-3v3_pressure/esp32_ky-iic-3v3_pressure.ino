@@ -6,7 +6,7 @@
 // === НАСТРОЙКИ ===
 const char* ssid = "ELTEX-8478";
 const char* password = "eSm-kp7-VdF-PtA";
-const unsigned long DATA_SEND_INTERVAL_MS = 10000;  // Интервал между измерениями (мс)
+const unsigned long DATA_SEND_INTERVAL_MS = 60000;  // Интервал между измерениями (мс)
 #define SENSOR_ID 1
 
 const char* DEVICE_TYPE = "pressure_sensor";
@@ -21,14 +21,14 @@ const uint8_t SENSOR_ADDR = 0x78;
 const uint8_t CMD_TRIGGER = 0xAC;
 
 // === КАЛИБРОВКА ДАВЛЕНИЯ (ДВУХТОЧЕЧНАЯ) ===
-const uint32_t RAW_P_MIN = 1624000;  // Среднее значение raw при 0 бар
-const uint32_t RAW_P_MAX = 1812000;  // Значение raw при известном давлении
-const float PRESSURE_RANGE = 1.0;    // Какое давление подали (в бар)
+const uint32_t RAW_P_MIN = 1666000;  // Среднее значение raw при 0 бар
+const uint32_t RAW_P_MAX = 11172796;  // Значение raw при известном давлении
+const float PRESSURE_RANGE = 7.7;    // Какое давление подали (в бар)
 const float PRESSURE_OFFSET = 0.0;   // 0 бар при RAW_P_MIN
 
 // === КАЛИБРОВКА ТЕМПЕРАТУРЫ ===
 const float TEMP_SLOPE = -0.00707f;
-const float TEMP_OFFSET = 289.610f;
+const float TEMP_OFFSET = 292.610f;
 
 // === СЕРВЕРЫ ===
 const char* servers[] = {"192.168.1.100", "192.168.1.101"};
