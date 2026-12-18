@@ -21,7 +21,7 @@ const int serverPort = 5000;
 
 // Endpoints
 const char* HEARTBEAT_ENDPOINT = "/api/heartbeat";
-const char* DATA_ENDPOINT = "/api/data";
+const char* DATA_ENDPOINT = "/api/diff_data";
 
 // Пин датчика
 const int SOIL_SENSOR_PIN = 34;
@@ -30,11 +30,12 @@ const int SOIL_SENSOR_PIN = 34;
 const int DRY_VALUE = 3000;
 const int WET_VALUE = 950;
 
-// Усреднение
-const int BUFFER_SIZE = 20; 
+// Усреднение за 3 минуты
+const unsigned long MEASUREMENT_INTERVAL_MS = 500;
+const unsigned long AVG_WINDOW_MS = 180000;  // 3 минуты
+const int BUFFER_SIZE = AVG_WINDOW_MS / MEASUREMENT_INTERVAL_MS;
 
 // Интервалы
-const unsigned long MEASUREMENT_INTERVAL_MS = 500;
 const unsigned long HEARTBEAT_INTERVAL_MS = 60000;
 const unsigned long DATA_SEND_INTERVAL_MS = 60000;  // Отправка данных каждые 60 секунд
 const unsigned long RECONNECT_TIMEOUT_MS = 10000;
@@ -154,9 +155,8 @@ void sendData() {
                 "\"device_id\":\"" + String(DEVICE_ID) + "\","
                 "\"interval\":\"" + String(DATA_SEND_INTERVAL_MS) + "\","
                 "\"info\":{"
-                  "\"data_type\":\"moisture\","
-                  "\"moisture\":" + String(currentMoisture) + ","
-                  "\"soil_raw\":" + String(currentSoilRaw) +
+                  "\"data_type\":\"soil_moisture\","
+                  "\"data\":" + String(currentSoilRaw) +
                 "}"
                 "}";
 
@@ -165,11 +165,11 @@ void sendData() {
   http.setTimeout(3000);
   http.begin(url);
   http.addHeader("Content-Type", "application/json");
-  
+
   int httpCode = http.POST(json);
-  
+
   if (httpCode > 0) {
-    Serial.printf("[DATA] Sent | Code: %d | Moisture: %d%%\n", httpCode, currentMoisture);
+    Serial.printf("[DATA] Sent | Code: %d | Avg: %d\n", httpCode, currentSoilRaw);
   } else {
     Serial.printf("[DATA] Failed | Error: %s\n", http.errorToString(httpCode).c_str());
   }
