@@ -104,7 +104,9 @@ class TerminalUI(QWidget):
                 }
             }
             
-            url = f"{HEARTBEAT_SERVER}/api/heartbeat"
+            url = HEARTBEAT_SERVER.rstrip('/')
+            if not url.endswith('/api/heartbeat'):
+                url = f"{url}/api/heartbeat"
             response = requests.post(url, json=payload, timeout=5)
             
             if response.status_code == 200:
@@ -634,6 +636,13 @@ class TerminalUI(QWidget):
             QMessageBox.critical(self, "Ошибка", f"Ошибка: {e}")
 
     def reset_records(self):
+        if not self.records:
+            logger.info("🔄 Сброс: записей нет, отправка не требуется")
+            self.list_widget.clear()
+            self.last_fix_weight = 0.0
+            self.update_weight_display()
+            return
+
         payload = {
             "action": "reset",
             "device_id": DEVICE_ID,
